@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🎪 Stand du Cœur - Jeu de Foire 🎪</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root{
+            --red:#d62828;
+            --yellow:#ffd166;
+            --blue:#118ab2;
+            --cream:#fff7df;
+            --pink:#ff4d8d;
+            --dark:#3a2b1f;
+        }
+
+        body{
+            font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            background:
+                repeating-linear-gradient(
+                    90deg,
+                    #c1121f 0 36px,
+                    #fcbf49 36px 72px
+                );
+        }
+
+        .fair-decor{
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            overflow: hidden;
+        }
+
+        .floaty{
+            position: absolute;
+            bottom: -40px;
+            animation: rise 11s linear infinite;
+            opacity: .85;
+            font-size: 26px;
+        }
+
+        @keyframes rise{
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            15% { opacity: .95; }
+            100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; }
+        }
+
+        .container{
+            width: 100%;
+            max-width: 760px;
+            background: var(--cream);
+            border: 6px solid var(--dark);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 20px 0 #7f5539, 0 24px 35px rgba(0,0,0,.35);
+            position: relative;
+            z-index: 2;
+        }
+
+        .marquee{
+            background: linear-gradient(135deg, #fff, #ffe8b4);
+            border: 4px dashed var(--dark);
+            border-radius: 18px;
+            padding: 16px 12px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .marquee h1{
+            color: var(--red);
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            letter-spacing: .5px;
+            text-transform: uppercase;
+        }
+
+        .marquee p{
+            margin-top: 6px;
+            color: #6b3e26;
+            font-weight: 700;
+        }
+
+        .lights{
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .bulb{
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: blink 1s infinite alternate;
+            border: 1px solid #00000033;
+        }
+
+        .bulb:nth-child(3n+1){ background: #ff006e; animation-delay:.1s; }
+        .bulb:nth-child(3n+2){ background: #3a86ff; animation-delay:.25s; }
+        .bulb:nth-child(3n){ background: #ffbe0b; animation-delay:.4s; }
+
+        @keyframes blink{
+            from{ transform: scale(.9); filter: brightness(.8); }
+            to{ transform: scale(1.15); filter: brightness(1.25); box-shadow: 0 0 10px currentColor; }
+        }
+
+        .screen { display:none; }
+        .screen.active { display:block; animation: pop .25s ease-out; }
+
+        @keyframes pop{
+            from{ opacity: 0; transform: scale(.98); }
+            to{ opacity:1; transform: scale(1); }
+        }
+
+        .ticket{
+            background: #fff;
+            border: 3px dashed #8d6e63;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+
+        label{
+            display:block;
+            font-weight: 900;
+            color: #7f1d1d;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"]{
+            width: 100%;
+            border: 3px solid #f4a261;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 16px;
+            background: #fffdf6;
+        }
+
+        input[type="text"]:focus{
+            outline:none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px #118ab233;
+        }
+
+        .player-title{
+            text-align:center;
+            font-weight: 900;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #5f0f40;
+            background: #ffd166;
+            border: 3px solid #7f5539;
+            border-radius: 12px;
+            padding: 8px;
+        }
+
+        .counter{
+            text-align:center;
+            color:#8a1538;
+            font-weight:800;
+            margin: 8px 0 12px;
+        }
+
+        .progress{
+            height: 14px;
+            border-radius: 999px;
+            border: 2px solid #5a3d2b;
+            background:
+              repeating-linear-gradient(45deg, #ffe9a8 0 10px, #ffd166 10px 20px);
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .progress-bar{
+            height:100%;
+            width:0%;
+            background:
+              linear-gradient(90deg, #06d6a0, #118ab2, #8338ec);
+            transition: width .3s ease;
+        }
+
+        .question{
+            background: #fff;
+            border: 3px solid #7f5539;
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .question h3{
+            color:#7f1d1d;
+            margin-bottom: 10px;
+            font-size: 1.03rem;
+        }
+
+        .option{
+            border:2px solid #ffd166;
+            border-radius: 12px;
+            padding: 10px;
+            margin: 8px 0;
+            display:flex;
+            align-items:center;
+            gap:10px;
+            background: #fffdf6;
+            transition: .2s ease;
+        }
+
+        .option:hover{
+            transform: translateX(4px);
+            border-color: #f77f00;
+            background: #fff8df;
+        }
+
+        .option label{
+            margin:0;
+            font-weight:700;
+            color:#3f2d20;
+            cursor:pointer;
+            flex:1;
+        }
+
+        .btn{
+            width:100%;
+            border:none;
+            border-radius: 14px;
+            padding: 14px;
+            cursor:pointer;
+            font-size: 1.05rem;
+            font-weight: 900;
+            color:#fff;
+            text-transform: uppercase;
+            letter-spacing:.5px;
+            background: linear-gradient(135deg, #ef476f, #d62828);
+            box-shadow: 0 6px 0 #7f1d1d;
+            transition: .15s ease;
+        }
+
+        .btn:hover{ transform: translateY(-2px); }
+        .btn:active{ transform: translateY(2px); box-shadow: 0 3px 0 #7f1d1d; }
+        .btn:disabled{
+            background: #999;
+            box-shadow: 0 6px 0 #666;
+            cursor:not-allowed;
+        }
+
+        .result{
+            text-align:center;
+            background:#fff;
+            border:3px dashed #7f5539;
+            border-radius:16px;
+            padding:16px;
+        }
+
+        .percentage{
+            font-size: clamp(2.2rem, 8vw, 4.2rem);
+            font-weight: 900;
+            color: var(--red);
+            margin: 8px 0;
+        }
+
+        .emoji{ font-size: 2.2rem; margin: 8px 0; }
+
+        .result-message{
+            font-size: 1.06rem;
+            color: #5a2a27;
+            font-weight: 800;
+            margin-top: 8px;
+        }
+
+        .breakdown{
+            margin-top: 14px;
+            text-align:left;
+            background:#fff9ec;
+            border:2px solid #e9c46a;
+            border-radius: 12px;
+            padding: 10px;
+            max-width: 100%;
+            overflow: hidden; /* évite que le contenu sorte du cadre */
+        }
+
+        .breakdown ul{
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .breakdown li{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            padding: 6px 8px;
+            color:#3f2d20;
+            border-bottom: 1px dashed #e9c46a;
+        }
+
+        .breakdown li:last-child{
+            border-bottom: none;
+        }
+
+        .breakdown li strong{
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .breakdown li span{
+            white-space: nowrap;
+            font-weight: 900;
+        }
+    </style>
+</head>
+<body>
+    <div class="fair-decor" id="fairDecor"></div>
+
+    <div class="container">
+        <div class="lights" id="lights"></div>
+        <div class="marquee">
+            <h1>🎯 Stand du Cœur 🎪</h1>
+            <p>Attrapez le score parfait en duo 💘</p>
+            <p id="loveQuote" style="margin-top:8px; color:#7f1d1d;"></p>
+        </div>
+
+        <div class="screen active" id="screen-welcome">
+            <div class="ticket">
+                <label>Joueur 1 🎟️</label>
+                <input type="text" id="name1" placeholder="Prénom du joueur 1" />
+            </div>
+            <div class="ticket">
+                <label>Joueur 2 🎟️</label>
+                <input type="text" id="name2" placeholder="Prénom du joueur 2" />
+            </div>
+            <button class="btn" onclick="startTest()">Lancer la machine d'amour</button>
+        </div>
+
+        <div class="screen" id="screen-person1">
+            <div class="player-title">Tour de <span id="person1Name"></span> 🎯</div>
+            <div class="counter" id="dynamicCount1">0/0 réponses</div>
+            <div class="progress"><div class="progress-bar" id="progress1"></div></div>
+            <div id="questions1"></div>
+            <button class="btn" id="btn-person1" onclick="nextPerson()" disabled>Passer au joueur 2</button>
+        </div>
+
+        <div class="screen" id="screen-person2">
+            <div class="player-title">Tour de <span id="person2Name"></span> 🎯</div>
+            <div class="counter" id="dynamicCount2">0/0 réponses</div>
+            <div class="progress"><div class="progress-bar" id="progress2"></div></div>
+            <div id="questions2"></div>
+            <button class="btn" id="btn-person2" onclick="showResults()" disabled>Voir le score du stand</button>
+        </div>
+
+        <div class="screen" id="screen-results">
+            <div class="result">
+                <h2 style="color:#7f1d1d;">🏆 Résultat du Stand du Cœur</h2>
+                <div class="emoji" id="resultEmoji"></div>
+                <div class="percentage" id="percentage"></div>
+                <div style="font-weight:800; color:#4e342e;"><span id="resultNames"></span></div>
+                <div class="result-message" id="resultMessage"></div>
+                <div class="breakdown" id="themeBreakdown"></div>
+                <div class="last-result" id="lastResult"></div>
+                <button class="btn" onclick="restart()" style="margin-top:14px;">Rejouer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let name1 = '';
+        let name2 = '';
+        let answers1 = {};
+        let answers2 = {};
+
+        const triggerState = {
+            1: { q1: null, q2: null, q3: null },
+            2: { q1: null, q2: null, q3: null }
+        };
+
+        const quotes = [
+            "Approchez approchez ! Le grand test des amoureux ! 🎪",
+            "Deux cœurs, une cible : le score parfait ! 🎯",
+            "Ici, on gagne des étoiles... et des bisous. ⭐",
+            "Un ticket, deux prénoms, et que la magie commence ! ✨"
+        ];
+
+        const questionBank = {
+            base: [
+                {
+                    id: 'q1', theme: 'Sorties',
+                    text: 'Votre rendez-vous “fête foraine” idéal ?',
+                    options: [
+                        { key: 'romantique', text: 'Grande roue au coucher du soleil', value: 5 },
+                        { key: 'aventure', text: 'Manèges à sensations fortes', value: 4 },
+                        { key: 'cocooning', text: 'Barbe à papa + balade tranquille', value: 3 },
+                        { key: 'fete', text: 'Ambiance musicale et piste de danse', value: 2 }
+                    ]
+                },
+                {
+                    id: 'q2', theme: 'Communication',
+                    text: 'Comment montrez-vous votre affection ?',
+                    options: [
+                        { key: 'mots', text: 'Des mots tendres', value: 5 },
+                        { key: 'contact', text: 'Beaucoup de gestes doux', value: 4 },
+                        { key: 'cadeaux', text: 'Petites surprises', value: 3 },
+                        { key: 'temps', text: 'Du temps de qualité', value: 5 }
+                    ]
+                },
+                {
+                    id: 'q3', theme: 'Vision',
+                    text: 'Votre objectif de duo ?',
+                    options: [
+                        { key: 'voyage', text: 'Voyager partout', value: 4 },
+                        { key: 'famille', text: 'Construire une famille', value: 5 },
+                        { key: 'projet', text: 'Réussir un grand projet', value: 3 },
+                        { key: 'aventures', text: 'Vivre plein d’aventures', value: 4 }
+                    ]
+                },
+                {
+                    id: 'q4', theme: 'Conflits',
+                    text: 'En cas de désaccord, vous faites quoi ?',
+                    options: [
+                        { key: 'compromis', text: 'On discute calmement', value: 5 },
+                        { key: 'recul', text: 'On prend du recul', value: 4 },
+                        { key: 'direct', text: 'On dit tout directement', value: 3 },
+                        { key: 'evitement', text: 'On évite la dispute', value: 2 }
+                    ]
+                },
+                {
+                    id: 'q5', theme: 'Valeurs',
+                    text: 'Qualité numéro 1 chez un partenaire ?',
+                    options: [
+                        { key: 'loyaute', text: 'Honnêteté', value: 5 },
+                        { key: 'humour', text: 'Humour', value: 4 },
+                        { key: 'ambition', text: 'Ambition', value: 3 },
+                        { key: 'tendresse', text: 'Tendresse', value: 5 }
+                    ]
+                }
+            ],
+            followUps: {
+                q1: {
+                    romantique: { id: 'q1_follow', theme: 'Sorties', text: 'Moment romantique préféré ?', options: [
+                        { key: 'musique', text: 'Slow sous les lumières', value: 5 },
+                        { key: 'vue', text: 'Photo souvenir en hauteur', value: 4 },
+                        { key: 'balade', text: 'Main dans la main', value: 5 }
+                    ]},
+                    aventure: { id: 'q1_follow', theme: 'Sorties', text: 'Votre défi préféré ?', options: [
+                        { key: 'rando', text: 'Attraction extrême', value: 4 },
+                        { key: 'roadtrip', text: 'Parcours surprise', value: 5 },
+                        { key: 'sport', text: 'Challenge sportif duo', value: 3 }
+                    ]},
+                    cocooning: { id: 'q1_follow', theme: 'Sorties', text: 'Version chill idéale ?', options: [
+                        { key: 'film', text: 'Snack + film', value: 5 },
+                        { key: 'jeux', text: 'Jeux à deux', value: 4 },
+                        { key: 'serie', text: 'Soirée détente', value: 3 }
+                    ]},
+                    fete: { id: 'q1_follow', theme: 'Sorties', text: 'Ce que vous aimez le plus ?', options: [
+                        { key: 'danser', text: 'Danser', value: 4 },
+                        { key: 'socialiser', text: 'Rencontrer du monde', value: 3 },
+                        { key: 'energie', text: 'L’énergie de la foule', value: 5 }
+                    ]}
+                },
+                q2: {
+                    mots: { id: 'q2_follow', theme: 'Communication', text: 'Vous dites “je t’aime”...', options: [
+                        { key: 'quotidien', text: 'Tous les jours', value: 5 },
+                        { key: 'souvent', text: 'Régulièrement', value: 4 },
+                        { key: 'moments', text: 'Dans les grands moments', value: 3 }
+                    ]},
+                    contact: { id: 'q2_follow', theme: 'Communication', text: 'Geste préféré ?', options: [
+                        { key: 'calin', text: 'Long câlin', value: 5 },
+                        { key: 'main', text: 'Tenir la main', value: 4 },
+                        { key: 'bisou', text: 'Bisou surprise', value: 4 }
+                    ]},
+                    cadeaux: { id: 'q2_follow', theme: 'Communication', text: 'Surprise idéale ?', options: [
+                        { key: 'perso', text: 'Cadeau personnalisé', value: 5 },
+                        { key: 'sortie', text: 'Sortie surprise', value: 4 },
+                        { key: 'petit', text: 'Petit geste simple', value: 4 }
+                    ]},
+                    temps: { id: 'q2_follow', theme: 'Communication', text: 'Moment préféré à deux ?', options: [
+                        { key: 'discussion', text: 'Longues discussions', value: 5 },
+                        { key: 'activite', text: 'Activité partagée', value: 4 },
+                        { key: 'quotidien', text: 'Moments du quotidien', value: 5 }
+                    ]}
+                },
+                q3: {
+                    voyage: { id: 'q3_follow', theme: 'Vision', text: 'Destination rêvée ?', options: [
+                        { key: 'plage', text: 'Plage paradisiaque', value: 5 },
+                        { key: 'ville', text: 'Ville culturelle', value: 4 },
+                        { key: 'nature', text: 'Nature et montagne', value: 4 }
+                    ]},
+                    famille: { id: 'q3_follow', theme: 'Vision', text: 'Valeur clé ?', options: [
+                        { key: 'respect', text: 'Respect', value: 5 },
+                        { key: 'solidarite', text: 'Solidarité', value: 5 },
+                        { key: 'stabilite', text: 'Stabilité', value: 4 }
+                    ]},
+                    projet: { id: 'q3_follow', theme: 'Vision', text: 'Réussite en duo =', options: [
+                        { key: 'equilibre', text: 'Équilibre pro/perso', value: 5 },
+                        { key: 'objectif', text: 'Objectifs communs', value: 4 },
+                        { key: 'duo', text: 'Épanouissement individuel + duo', value: 4 }
+                    ]},
+                    aventures: { id: 'q3_follow', theme: 'Vision', text: 'Aventure rêvée ?', options: [
+                        { key: 'defi', text: 'Grand défi ensemble', value: 5 },
+                        { key: 'decouverte', text: 'Découverte de nouveaux lieux', value: 4 },
+                        { key: 'imprevu', text: 'Impro totale', value: 4 }
+                    ]}
+                }
+            }
+        };
+
+        function buildLights(){
+            const host = document.getElementById('lights');
+            for(let i=0;i<34;i++){
+                const bulb = document.createElement('div');
+                bulb.className = 'bulb';
+                host.appendChild(bulb);
+            }
+        }
+
+        function createDecor() {
+            const fairDecor = document.getElementById('fairDecor');
+            const icons = ['🎈', '✨', '🎪', '🎟️', '💖'];
+            for (let i = 0; i < 20; i++) {
+                const el = document.createElement('div');
+                el.className = 'floaty';
+                el.textContent = icons[Math.floor(Math.random() * icons.length)];
+                el.style.left = Math.random() * 100 + '%';
+                el.style.animationDelay = (Math.random() * 10) + 's';
+                el.style.fontSize = (18 + Math.random() * 18) + 'px';
+                fairDecor.appendChild(el);
+            }
+        }
+
+        function getStore(personNum) { return personNum === 1 ? answers1 : answers2; }
+
+        function getActiveQuestions(personNum) {
+            const answers = getStore(personNum);
+            const list = [...questionBank.base];
+            ['q1', 'q2', 'q3'].forEach(id => {
+                const selectedKey = answers[id]?.key;
+                const follow = selectedKey && questionBank.followUps[id]?.[selectedKey];
+                if (follow) list.push(follow);
+            });
+            return list;
+        }
+
+        function initQuote() {
+            document.getElementById('loveQuote').textContent = quotes[Math.floor(Math.random() * quotes.length)];
+        }
+
+        function startTest() {
+            name1 = document.getElementById('name1').value.trim();
+            name2 = document.getElementById('name2').value.trim();
+            if (!name1 || !name2) return alert('Veuillez saisir les deux prénoms 🎟️');
+
+            answers1 = {};
+            answers2 = {};
+            triggerState[1] = { q1: null, q2: null, q3: null };
+            triggerState[2] = { q1: null, q2: null, q3: null };
+
+            document.getElementById('person1Name').textContent = name1;
+            document.getElementById('person2Name').textContent = name2;
+            renderQuestions(1);
+            showScreen('screen-person1');
+        }
+
+        function renderQuestions(personNum) {
+            const container = document.getElementById(personNum === 1 ? 'questions1' : 'questions2');
+            const answers = getStore(personNum);
+            const questions = getActiveQuestions(personNum);
+
+            container.innerHTML = '';
+            questions.forEach((q, index) => {
+                const block = document.createElement('div');
+                block.className = 'question';
+                block.innerHTML = `
+                    <h3>Question ${index + 1} : ${q.text}</h3>
+                    ${q.options.map((opt, i) => `
+                        <div class="option">
+                            <input type="radio" name="${q.id}_p${personNum}" id="${q.id}_p${personNum}_${i}"
+                                   value="${opt.value}" data-key="${opt.key}"
+                                   ${answers[q.id]?.key === opt.key ? 'checked' : ''}>
+                            <label for="${q.id}_p${personNum}_${i}">${opt.text}</label>
+                        </div>
+                    `).join('')}
+                `;
+                container.appendChild(block);
+            });
+
+            container.querySelectorAll('input[type="radio"]').forEach(radio => {
+                radio.addEventListener('change', () => onAnswerChange(personNum));
+            });
+
+            updateProgress(personNum);
+        }
+
+        function collectAnswers(personNum) {
+            const answers = getStore(personNum);
+            getActiveQuestions(personNum).forEach(q => {
+                const selected = document.querySelector(`input[name="${q.id}_p${personNum}"]:checked`);
+                if (selected) answers[q.id] = { value: Number(selected.value), key: selected.dataset.key };
+                else delete answers[q.id];
+            });
+        }
+
+        function onAnswerChange(personNum) {
+            const prev = { ...triggerState[personNum] };
+            const answers = getStore(personNum);
+            collectAnswers(personNum);
+
+            ['q1', 'q2', 'q3'].forEach(parentId => {
+                const nowKey = answers[parentId]?.key || null;
+                if (prev[parentId] && prev[parentId] !== nowKey) delete answers[`${parentId}_follow`];
+                triggerState[personNum][parentId] = nowKey;
+            });
+
+            renderQuestions(personNum);
+        }
+
+        function updateProgress(personNum) {
+            const answers = getStore(personNum);
+            const active = getActiveQuestions(personNum);
+            const answered = active.filter(q => !!answers[q.id]).length;
+            const pct = Math.round((answered / active.length) * 100);
+
+            document.getElementById(`progress${personNum}`).style.width = `${pct}%`;
+            document.getElementById(`dynamicCount${personNum}`).textContent = `${answered}/${active.length} réponses`;
+            document.getElementById(`btn-person${personNum}`).disabled = answered < active.length;
+        }
+
+        function nextPerson() {
+            renderQuestions(2);
+            showScreen('screen-person2');
+        }
+
+        function calculateCompatibility() {
+            const ids = ['q1', 'q1_follow', 'q2', 'q2_follow', 'q3', 'q3_follow', 'q4', 'q5'];
+            let totalDiff = 0, maxDiff = 0, bonus = 0;
+
+            ids.forEach(id => {
+                const a = answers1[id]?.value;
+                const b = answers2[id]?.value;
+                if (a == null || b == null) return;
+                totalDiff += Math.abs(a - b);
+                maxDiff += 4;
+                if (answers1[id]?.key && answers1[id]?.key === answers2[id]?.key) bonus += 2;
+            });
+
+            if (!maxDiff) return 0;
+            const base = Math.round(((maxDiff - totalDiff) / maxDiff) * 100);
+            return Math.max(0, Math.min(100, base + bonus));
+        }
+
+        function renderThemeBreakdown() {
+            const themeById = {
+                q1: 'Sorties', q1_follow: 'Sorties',
+                q2: 'Communication', q2_follow: 'Communication',
+                q3: 'Vision', q3_follow: 'Vision',
+                q4: 'Conflits', q5: 'Valeurs'
+            };
+
+            const stats = {};
+            Object.keys(themeById).forEach(id => {
+                const a = answers1[id]?.value;
+                const b = answers2[id]?.value;
+                if (a == null || b == null) return;
+                const theme = themeById[id];
+                if (!stats[theme]) stats[theme] = { diff: 0, max: 0 };
+                stats[theme].diff += Math.abs(a - b);
+                stats[theme].max += 4;
+            });
+
+            const lines = Object.entries(stats).map(([theme, s]) => {
+                const score = Math.round(((s.max - s.diff) / s.max) * 100);
+                return `<li><strong>${theme}</strong> : ${score}%</li>`;
+            });
+
+            document.getElementById('themeBreakdown').innerHTML = `
+                <h4>🎯 Détail par stand</h4>
+                <ul>${lines.join('')}</ul>
+            `;
+        }
+
+        function showResults() {
+            const percentage = calculateCompatibility();
+            document.getElementById('percentage').textContent = `${percentage}%`;
+            document.getElementById('resultNames').textContent = `${name1} 💕 ${name2}`;
+
+            let emoji = '🎯', message = '';
+            if (percentage >= 90) { emoji = '🏆💘🎉'; message = 'Jackpot amoureux !'; }
+            else if (percentage >= 75) { emoji = '🥇💖'; message = 'Super duo, très belle alchimie.'; }
+            else if (percentage >= 60) { emoji = '✨💞'; message = 'Bonne énergie à deux.'; }
+            else if (percentage >= 40) { emoji = '🎟️💬'; message = 'Potentiel moyen, tout se joue dans le dialogue.'; }
+            else { emoji = '🎯🤝'; message = 'Des différences, mais rien d’impossible.'; }
+
+            document.getElementById('resultEmoji').textContent = emoji;
+            document.getElementById('resultMessage').textContent = message;
+
+            renderThemeBreakdown();
+            saveLastResult(percentage);
+            loadLastResult();
+            showScreen('screen-results');
+        }
+
+        function saveLastResult(score) {
+            localStorage.setItem('love_test_last_result', JSON.stringify({
+                names: `${name1} 💕 ${name2}`,
+                score,
+                date: new Date().toLocaleString('fr-FR')
+            }));
+        }
+
+        function loadLastResult() {
+            const raw = localStorage.getItem('love_test_last_result');
+            const el = document.getElementById('lastResult');
+            if (!raw) { el.textContent = ''; return; }
+            const data = JSON.parse(raw);
+            el.textContent = `Dernier passage au stand : ${data.names} — ${data.score}% (${data.date})`;
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function restart() {
+            answers1 = {};
+            answers2 = {};
+            triggerState[1] = { q1: null, q2: null, q3: null };
+            triggerState[2] = { q1: null, q2: null, q3: null };
+            document.getElementById('name1').value = '';
+            document.getElementById('name2').value = '';
+            initQuote();
+            showScreen('screen-welcome');
+        }
+
+        document.getElementById('name2').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') startTest();
+        });
+
+        buildLights();
+        createDecor();
+        initQuote();
+        loadLastResult();
+    </script>
+</body>
+</html>
